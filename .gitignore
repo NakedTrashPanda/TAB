@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Local captures, browser profiles, HARs, logs and scratch files.
+# These contain Twitch session tokens/cookies and personal data. Never commit them.
+evidence/
+logs/
+.cache/
+*.har
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

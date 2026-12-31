@@ -1,0 +1,91 @@
+! Title: Twitch AdBlock
+! Description: Network + cosmetic ad rules for twitch.tv, plus the twitch-adblock worker-hook scriptlet for live video ads.
+! Version: 2.0.1
+! Updated: 2026-12-30
+! Expires: 1 days
+!
+! WHAT THIS LIST CAN AND CANNOT DO
+! --------------------------------
+! Video ads (preroll + midroll) on Twitch are stitched server-side into the
+! HLS playlist (SSAI) or inserted client-side by the Twitch player (CSAI).
+! There is no ad request to block, so no plain network/cosmetic rule removes
+! them. The last section runs scriptlets/twitch-adblock.js, our own small
+! worker-hook scriptlet. It makes the IVS player load a clean HLS master from
+! an ad-free player session and strips any server-stitched ad segments left in
+! live media playlists. Without userResourcesLocation pointing at that file
+! (see README.md), the +js(twitch-adblock) line does nothing.
+!
+! Everything above the scriptlet section is plain uBlock Origin filtering and
+! works on its own: display/banner ads, stream-display ad slots, the
+! "learn more" ad button, the "disable your adblocker / get Turbo" wall.
+!
+! HOW THE RULES WERE CHOSEN
+! -------------------------
+! Probed live twitch.tv (US, signed out) on 2026-12-16 with tools/probe.mjs
+! (raw captures are not committed: they contain session tokens and cookies).
+! Rules marked "upstream" come from EasyList / uBlock Origin uAssets or the
+! TwitchAdSolutions docs and were not observable in a signed-out probe.
+
+! ===========================================================================
+! 1. NETWORK - ad decision server, creatives, measurement
+! ===========================================================================
+
+! Twitch's own ad server (CSAI display + outstream ads).
+! Verified live: edge.ads.twitch.tv/ads/format?... (DIRECTORY_BANNER)
+!               edge.ads.twitch.tv/ads?...        (OUTSTREAM_BROWSE_PAGE_VIDEO)
+! No $3p here: edge.ads.twitch.tv is same-site with twitch.tv, so $3p would
+! never match. $domain=twitch.tv scopes it to Twitch pages instead.
+||edge.ads.twitch.tv^$domain=twitch.tv
+
+! Amazon Ads: creative iframes and measurement pixels loaded by Twitch.
+! Verified live: s.amazon-adsystem.com/iui3, s.amazon-adsystem.com/iu3,
+!               aax-us-east.amazon-adsystem.com/x/px/...
+||amazon-adsystem.com^$3p,domain=twitch.tv
+
+! Nielsen DAR ad measurement, loaded for live channel ads.
+! Verified live: *.darnuid.imrworldwide.com, secure-sts-prod.imrworldwide.com
+||imrworldwide.com^$3p,domain=twitch.tv
+
+! ===========================================================================
+! 2. COSMETIC - ad slots and ad UI
+! ===========================================================================
+
+! Stream display ad banner (squeezeback / lower-third) on channel pages.
+! Verified live: <div data-test-selector="sda-wrapper"
+!                    class="stream-display-ad__wrapper stream-display-ad__wrapper_squeezeback ...">
+! First two rules are the same element; both kept so a rename of one attribute
+! does not revive the ad. The last two are its children.
+twitch.tv##.stream-display-ad__wrapper
+twitch.tv##[data-test-selector="sda-wrapper"]
+twitch.tv##[data-test-selector="sda-container"]
+twitch.tv##[data-test-selector="sda-frame"]
+
+! Directory top banner ad slot.
+! Verified live: <div id="directory-banner" data-a-target="browse-banner-ad-slot" aria-label="Advertisement">
+twitch.tv##[data-a-target="browse-banner-ad-slot"]
+
+! Front-page headliner, only while it is actually an ad (aria-label="Advertisement").
+! Do NOT hide [data-a-target="frontpage-headliner"] unconditionally: the same slot
+! shows the normal featured stream when no ad is running.
+! Verified live: <div id="headliner" data-a-target="frontpage-headliner" aria-label="Advertisement">
+twitch.tv##[data-a-target="frontpage-headliner"][aria-label="Advertisement"]
+
+! "Learn more about this ad" overlay button. (upstream: EasyList)
+twitch.tv##button[aria-label="Learn more about this ad"]
+
+! Twitch's "disable your adblocker / get Turbo" wall over the player.
+! (upstream: uBlock Origin uAssets filters/filters.txt, rule copied unchanged)
+twitch.tv##.video-player__overlay .player-overlay-background:has(> div[class^="Layout-"] > div[class^="Layout-"] > div[class^="Layout-"] > a:is([href*="/how-to-allow-ads-browser"], [href="https://www.twitch.tv/turbo"]))
+
+! ===========================================================================
+! 3. SCRIPTLET - live video ads (our own worker-hook scriptlet)
+! ===========================================================================
+
+! Run scriptlets/twitch-adblock.js on Twitch.
+! Requires uBO advanced setting userResourcesLocation -> scriptlets/twitch-adblock.js.
+! The resource file declares itself "twitch-adblock.js text/javascript" (uBO's
+! legacy resource header), which is what makes this token resolve.
+! Console logs are prefixed [TAB]. It wraps Twitch's IVS blob Worker, swaps
+! usher.ttvnw.net master requests to a clean ad-free player session, and
+! strips server-stitched ad segments from live media playlists as a fallback.
+twitch.tv##+js(twitch-adblock)

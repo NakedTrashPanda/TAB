@@ -1,0 +1,16 @@
+{
+  "name": "twitch-adblock",
+  "version": "2.0.1",
+  "private": true,
+  "description": "uBlock Origin filter list + worker-hook scriptlet for blocking Twitch live video ads",
+  "type": "module",
+  "scripts": {
+    "verify": "node tools/verify.mjs",
+    "serve": "node tools/serve.mjs",
+    "probe": "node tools/probe.mjs",
+    "strip-test": "node tools/strip-test.mjs"
+  },
+  "devDependencies": {
+    "@gorhill/ubo-core": "^0.1.30"
+  }
+}
