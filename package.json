@@ -2,6 +2,7 @@
   "name": "twitch-adblock",
   "version": "2.0.1",
   "private": true,
+  "license": "MIT",
   "description": "uBlock Origin filter list + worker-hook scriptlet for blocking Twitch live video ads",
   "type": "module",
   "scripts": {

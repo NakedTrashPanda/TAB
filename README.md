@@ -4,6 +4,8 @@ A **uBlock Origin** filter list for Twitch plus a small worker-hook scriptlet, `
 
 It is built from scratch and tested against live logged-in Twitch in Chromium (2026-12-18).
 
+> **AI disclosure:** This project — code, filter list, tests, and documentation — was written with the help of an AI coding assistant. It has been tested live by the project owner but has not been independently audited. Review the code and use it at your own risk.
+
 ## What's in here
 
 | Path | What it is |
@@ -143,3 +145,9 @@ node tools/player-type-monitor.mjs <channelLogin> 600000 site,site,embed,embed
 
 - Upstream rules copied unchanged from EasyList and uBlock Origin uAssets are noted inline in the filter list.
 - `@gorhill/ubo-core` (GPL-3.0-or-later) is a dev dependency used only by `tools/verify.mjs`.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).
+
+This project was written with AI assistance; see the AI disclosure at the top of this README.
