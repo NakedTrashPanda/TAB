@@ -22,9 +22,15 @@ const routes = {
   '/scriptlets/twitch-adblock.js': 'scriptlets/twitch-adblock.js',
 };
 
+const rawBase = 'https://raw.githubusercontent.com/NakedTrashPanda/TAB/main';
 const base = `http://${host}:${port}`;
-const index = `Twitch AdBlock local server
+const index = `Twitch AdBlock local server (optional, for testing local edits)
 
+GitHub-hosted install (no local server or npm needed):
+  Filter list:            ${rawBase}/filters/twitch-adblock.txt
+  userResourcesLocation  ${rawBase}/scriptlets/twitch-adblock.js
+
+Or use this local server:
 1) uBO dashboard -> Filter lists -> Import... (or My filters paste):
    ${base}/filters/twitch-adblock.txt
 

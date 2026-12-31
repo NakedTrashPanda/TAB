@@ -3,6 +3,7 @@
 ! Version: 2.0.1
 ! Updated: 2026-12-30
 ! Expires: 1 days
+! Homepage: https://github.com/NakedTrashPanda/TAB
 !
 ! WHAT THIS LIST CAN AND CANNOT DO
 ! --------------------------------

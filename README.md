@@ -12,7 +12,7 @@ It is built from scratch and tested against live logged-in Twitch in Chromium (2
 | --- | --- |
 | `filters/twitch-adblock.txt` | The filter list: network rules, cosmetic rules, and `twitch.tv##+js(twitch-adblock)`. |
 | `scriptlets/twitch-adblock.js` | Our worker-hook scriptlet. Declares legacy uBO resource `twitch-adblock.js text/javascript`. |
-| `tools/serve.mjs` | Tiny localhost server so uBO can fetch the list and scriptlet by URL. |
+| `tools/serve.mjs` | Optional localhost server for testing edits locally. Not needed when installing from the GitHub URLs below. |
 | `tools/verify.mjs` | Static and synthetic verification using uBO's own parser, the real scriptlet functions and uBO's static network engine. |
 | `tools/strip-test.mjs` | Replays every media playlist in a local capture through the real `stripLiveAdPlaylist()` (offline). |
 | `tools/capture.mjs` | Raw-CDP Chromium capture tool with `--inject` to test a scriptlet on live Twitch. |
@@ -26,23 +26,24 @@ It is built from scratch and tested against live logged-in Twitch in Chromium (2
 
 Requires desktop **uBlock Origin** (not uBO Lite — Lite cannot load `userResourcesLocation`). Do not run this alongside another Twitch ad blocker or another Twitch ad-blocking userscript.
 
-1. `npm install` (once), then `npm run serve` and leave it running.
-2. uBO dashboard → **Filter lists** → **Import…** → paste
-   `http://127.0.0.1:8787/filters/twitch-adblock.txt` → **Apply changes**.
+**No Node.js, npm, or local server is needed to use the filter.** Install directly from GitHub:
+
+1. uBO dashboard → **Filter lists** → **Import…** → paste
+   `https://raw.githubusercontent.com/NakedTrashPanda/TAB/main/filters/twitch-adblock.txt` → **Apply changes**.
    (Alternatively paste the contents of `filters/twitch-adblock.txt` into **My filters**.)
-3. uBO dashboard → **Settings** → enable **I am an advanced user** → click the cog icon → in the advanced settings box, set this line (the setting name is followed by its value):
+2. uBO dashboard → **Settings** → enable **I am an advanced user** → click the cog icon → in the advanced settings box, set this line (the setting name is followed by its value):
    ```
-   userResourcesLocation http://127.0.0.1:8787/scriptlets/twitch-adblock.js
+   userResourcesLocation https://raw.githubusercontent.com/NakedTrashPanda/TAB/main/scriptlets/twitch-adblock.js
    ```
-4. Disable and re-enable uBlock Origin (or restart the browser). In Firefox, fully restarting uBO after changing `userResourcesLocation` is the reliable way.
-5. Reload a live Twitch channel. Open DevTools console (F12). You should see lines like:
+3. Disable and re-enable uBlock Origin (or restart the browser). In Firefox, fully restarting uBO after changing `userResourcesLocation` is the reliable way.
+4. Reload a live Twitch channel. Open DevTools console (F12). You should see lines like:
    ```
    [TAB] wrapped Twitch worker (98 chars)
    [TAB] clean master: login=<channel> playerType=embed variants=5 len=...
    ```
    `wrapped Twitch worker` proves the worker hook ran. `clean master` proves the ad-free HLS master was fetched and handed to the IVS player.
 
-If you only paste the list into My filters, the scriptlet still works as long as uBO can fetch the resource defined by `userResourcesLocation` (keep the server running when uBO refreshes; uBO caches it).
+If you paste the list into My filters instead of importing it, the scriptlet still works as long as uBO can fetch the `userResourcesLocation` URL. If you edit files locally and want uBO to load your working copy instead of GitHub, you can run `node tools/serve.mjs` (Node built-ins only, no `npm install` needed) and point both URLs at `http://127.0.0.1:8787/...`.
 
 ## What gets blocked, and how
 
@@ -104,7 +105,7 @@ Live test (logged-in Chromium, 2026-12-18; captures and logs are local-only and 
 - **Twitch changes are the main risk.** The clean `embed` playback session behavior is observed current behavior, not a contract; Twitch could start stitching ads into every player type. The playlist stripper remains as fallback, but during a break where the source playlist contains ads and no live content, stripping alone cannot create video and the player may wait until live segments return. That is why the clean-master swap is the primary mechanism.
 - **Live channels only** for the scriptlet hook. VODs, clips and offline/master-ended playlists pass through unchanged.
 - **CSAI video ads:** `edge.ads.twitch.tv` network rules block the decision/display requests. If Twitch still inserts a CSAI midroll through another route, a trusted `prevent-fetch` stub for `edge.ads.twitch.tv/ads` is a possible next addition but is not built yet. Check DevTools Network for `edge.ads.twitch.tv` if you see a non-stitched ad.
-- **uBO scriptlet cache:** `userResourcesLocation` is not an auto-updating filter list. If you change the file, restart/re-enable uBO with the local server running so it reloads the resource.
+- **uBO scriptlet cache:** the filter list refreshes automatically, but `userResourcesLocation` is not an auto-updating filter list. After a new scriptlet version is pushed to GitHub (or if you edit the local file), restart/re-enable uBO (or restart Firefox) so it fetches the updated resource. Keep the GitHub URL (or your local server) reachable at that moment.
 - **Legacy resource format:** `scriptlets/twitch-adblock.js` must contain no blank lines after its resource header. uBO's legacy `userResourcesLocation` parser treats a blank line as the end of the resource and would silently truncate the scriptlet. `npm run verify` checks this.
 - **Only one Twitch ad blocker at a time.** Conflicts include TTV LOL PRO, Purple AdBlock, TTV-AB, TwitchNoSub (older), 7TV (per upstream), and other Twitch ad-blocking scripts.
 - **Allow `usher.ttvnw.net`, `*.playlist.ttvnw.net`, `gql.twitch.tv`:** the filter list leaves usher/playlists/GQL/segments allowed (checked by `npm run verify`). A third-party blocker that breaks those sites will stop the scriptlet from working.
@@ -115,7 +116,7 @@ Live test (logged-in Chromium, 2026-12-18; captures and logs are local-only and 
 
 Open Twitch on the channel tab, press F12 and open the **Console** tab (not Network; worker-side lines may only be in the Browser Console via Ctrl+Shift+J), filter by `[TAB]`, reload a live channel.
 
-- **No `[TAB] wrapped Twitch worker` line** → uBO did not inject the scriptlet. Check in order: `npm run serve` is running; `http://127.0.0.1:8787/scriptlets/twitch-adblock.js` loads in a browser tab and its first line is `twitch-adblock.js text/javascript`; uBO → Settings → advanced cog shows the line `userResourcesLocation http://127.0.0.1:8787/scriptlets/twitch-adblock.js`; you are on desktop uBO (not Lite); uBO was disabled/re-enabled (or Firefox restarted) after saving; the list is imported/enabled and is **Version 2.0.1** containing `twitch.tv##+js(twitch-adblock)` (click Update now on the custom list if it still has an older list); no other Twitch ad blocker or userscript is active. The filter line silently does nothing if the resource cannot be resolved. If you edited the scriptlet file, make sure no blank lines were added.
+- **No `[TAB] wrapped Twitch worker` line** → uBO did not inject the scriptlet. Check in order: `https://raw.githubusercontent.com/NakedTrashPanda/TAB/main/scriptlets/twitch-adblock.js` loads in a browser tab and its first line is `twitch-adblock.js text/javascript`; uBO → Settings → advanced cog shows the line `userResourcesLocation https://raw.githubusercontent.com/NakedTrashPanda/TAB/main/scriptlets/twitch-adblock.js`; you are on desktop uBO (not Lite); uBO was disabled/re-enabled (or Firefox restarted) after saving; the list is imported/enabled and is **Version 2.0.1** containing `twitch.tv##+js(twitch-adblock)` (click Update now on the custom list if it still has an older list); no other Twitch ad blocker or userscript is active. The filter line silently does nothing if the resource cannot be resolved. If you edited the scriptlet file (or run a local server), make sure no blank lines were added and the URL points to your local copy.
 - **`wrapped Twitch worker` appears but no `clean master`** → look for `[TAB] clean master failed (...)` right before it. Common causes: channel is offline/ended (usher returns 404; fallback original is expected), or GQL/usher requests are blocked by another extension/network rule. Reload the channel; if the page player itself works, `gql.twitch.tv` and `usher.ttvnw.net` must be reachable.
 - **`clean master` appears but ads still play** → check whether the console also shows `[TAB] playlist: in=... -> out=... live=...` (stripper acted) or no playlist lines (all clean). Capture the browser Network HAR and `[TAB]` lines locally; Twitch may have changed session behavior. Do not run another ad blocker alongside this one.
 - **Player freezes during a break** → note whether `[TAB] playlist:` lines show `(held last clean)` for a long time; that is the stripper-only fallback waiting for live segments, meaning the clean-master path did not engage for that session. Check for `clean master failed` in the console and whether `playerType=embed` succeeded.
@@ -123,10 +124,11 @@ Open Twitch on the channel tab, press F12 and open the **Console** tab (not Netw
 ## Development tools
 
 ```
-# verification
+# verification (the only command that needs `npm install`, for @gorhill/ubo-core)
+npm install
 npm run verify
 
-# offline replays / analysis (captures are local-sensitive and not committed)
+# offline replays / analysis (Node built-ins only; captures are local-sensitive and not committed)
 node tools/strip-test.mjs evidence/<capture>.json [--dump <tMs>]
 node tools/playlist-timeline.mjs evidence/<capture>.json --all
 node tools/playlist-dump.mjs evidence/<capture>.json <tMs> [maxLines]
@@ -139,7 +141,7 @@ node tools/capture.mjs "https://www.twitch.tv/<channel>" 600000 --headed --injec
 node tools/player-type-monitor.mjs <channelLogin> 600000 site,site,embed,embed
 ```
 
-`tools/login.mjs` opens the visible persistent Chromium profile once so you can log in; `tools/serve.mjs` serves the repo on `127.0.0.1:8787`. The research tools auto-detect Playwright Chromium, Chrome or Edge; set `CHROME_PATH` if needed. Kill leftover Chromium processes using `evidence/chromium-profile` before starting a long capture. Captures/logs in `evidence/` contain live tokens and cookies; keep them local and never share `.har`, capture JSON or profile files.
+`tools/login.mjs` opens the visible persistent Chromium profile once so you can log in; `tools/serve.mjs` (`node tools/serve.mjs`) serves the repo on `127.0.0.1:8787` if you want to test local edits. The research tools auto-detect Playwright Chromium, Chrome or Edge; set `CHROME_PATH` if needed. Kill leftover Chromium processes using `evidence/chromium-profile` before starting a long capture. Captures/logs in `evidence/` contain live tokens and cookies; keep them local and never share `.har`, capture JSON or profile files.
 
 ## Credits
 
